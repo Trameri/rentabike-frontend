@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../services/api.js';
 import ContractPriceDisplay from '../Components/ContractPriceDisplay.jsx';
 import ContractPricingManager from '../Components/ContractPricingManager.jsx';

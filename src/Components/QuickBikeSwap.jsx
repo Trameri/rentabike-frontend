@@ -1,8 +1,13 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { api } from '../services/api.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { canWrite } from '../utils/permissions.js'
 import BarcodeScanner from './BarcodeScanner.jsx'
 
 const QuickBikeSwap = ({ onSwapComplete, onClose }) => {
+  const { user } = useAuth()
+  // Il superadmin è solo visualizzatore: non può sostituire bici
+  const puoScrivere = canWrite(user?.role)
   const [currentStep, setCurrentStep] = useState(1) // 1: Scan old bike, 2: Scan new bike, 3: Reason, 4: Confirm
   const [contractData, setContractData] = useState(null)
   const [oldBike, setOldBike] = useState(null)
@@ -397,7 +402,7 @@ const QuickBikeSwap = ({ onSwapComplete, onClose }) => {
               
               <button
                 onClick={performSwap}
-                disabled={loading}
+                disabled={!puoScrivere || loading}
                 style={{
                   padding: '12px 24px',
                   background: loading ? '#d1d5db' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',

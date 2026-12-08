@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import ImageUpload from '../Components/ImageUpload.jsx'
+import { canWrite } from '../utils/permissions.js'
 
 export default function Accessories(){
   const [rows, setRows] = useState([])
@@ -10,6 +11,8 @@ export default function Accessories(){
   const [q, setQ] = useState('')
   const [user, setUser] = useState(null)
   const [locations, setLocations] = useState([])
+  // Il superadmin è solo visualizzatore: non può creare/modificare/cancellare accessori
+  const puoScrivere = canWrite(user?.role)
 
   useEffect(()=>{
     // Decodifica il token per ottenere info utente
@@ -135,7 +138,8 @@ export default function Accessories(){
           </div>
         </div>
       </div>
-      {/* Form per aggiungere accessori */}
+      {/* Form per aggiungere accessori (nascosto al superadmin: solo visualizzatore) */}
+      {puoScrivere && (
       <div style={{
         backgroundColor: '#ffffff',
         padding: '24px',
@@ -365,6 +369,7 @@ export default function Accessories(){
           </div>
         </form>
       </div>
+      )}
 
       <div style={{
         display: 'flex', 
@@ -546,6 +551,7 @@ export default function Accessories(){
                       
                       <select
                         value={r.status}
+                        disabled={!puoScrivere}
                         onChange={(e) => changeStatus(r._id, e.target.value)}
                         style={{
                           padding: '4px 8px',
@@ -562,6 +568,7 @@ export default function Accessories(){
                         <option value="reserved">📅 Riservato</option>
                       </select>
 
+                      {puoScrivere && (
                       <button
                         onClick={() => deleteAccessory(r._id, r.name)}
                         style={{
@@ -578,6 +585,7 @@ export default function Accessories(){
                       >
                         🗑️ Cancella
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

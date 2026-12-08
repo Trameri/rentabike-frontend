@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import BarcodeGenerator from '../Components/BarcodeGenerator.jsx'
-import ImageUpload from '../Components/ImageUpload.jsx'
 import BulkBikeUpload from '../Components/BulkBikeUpload.jsx'
 import BikeManagement from '../Components/BikeManagement.jsx'
+import { canWrite } from '../utils/permissions.js'
 
 export default function Bikes(){
   const [rows, setRows] = useState([])
@@ -25,6 +25,8 @@ export default function Bikes(){
   const [q, setQ] = useState('')
   const [user, setUser] = useState(null)
   const [locations, setLocations] = useState([])
+  // Il superadmin è solo visualizzatore: non può creare/modificare/cancellare bici
+  const puoScrivere = canWrite(user?.role)
   const [showBarcodeGenerator, setShowBarcodeGenerator] = useState(false)
   const [showAdvancedView, setShowAdvancedView] = useState(false)
   const [showPurchaseFields, setShowPurchaseFields] = useState(false)
@@ -297,6 +299,7 @@ export default function Bikes(){
           </div>
         </div>
       </div>
+      {puoScrivere && (
       <form onSubmit={add} style={{display:'grid', gridTemplateColumns:user?.role === 'superadmin' ? 'repeat(7, 1fr)' : 'repeat(6, 1fr)', gap:8, marginBottom:16}}>
         <input 
           placeholder="Nome bici *" 
@@ -395,8 +398,10 @@ export default function Bikes(){
         )}
         <button>Aggiungi</button>
       </form>
+      )}
 
       {/* Sezione campi acquisto espandibile */}
+      {puoScrivere && (
       <div style={{ marginBottom: '16px' }}>
         <button
           type="button"
@@ -511,6 +516,7 @@ export default function Bikes(){
           </div>
         )}
       </div>
+      )}
 
       <div style={{
         display: 'flex', 
@@ -548,6 +554,7 @@ export default function Bikes(){
           🔍 Cerca
         </button>
         
+        {puoScrivere && (
         <BulkBikeUpload
           onComplete={(results) => {
             console.log('Caricamento completato:', results);
@@ -556,6 +563,7 @@ export default function Bikes(){
           userRole={user?.role}
           locations={locations}
         />
+        )}
         <button 
           onClick={() => setShowAdvancedView(!showAdvancedView)}
           style={{
@@ -723,6 +731,7 @@ export default function Bikes(){
                       
                       <select
                         value={r.status}
+                        disabled={!puoScrivere}
                         onChange={(e) => updateBikeStatus(r._id, e.target.value)}
                         style={{
                           padding: '4px 8px',
@@ -740,6 +749,7 @@ export default function Bikes(){
                         <option value="reserved">📅 Riservata</option>
                       </select>
                       
+                      {puoScrivere && (
                       <button
                         onClick={() => startEdit(r)}
                         style={{
@@ -755,7 +765,9 @@ export default function Bikes(){
                       >
                         ✏️
                       </button>
+                      )}
                       
+                      {puoScrivere && (
                       <button
                         onClick={() => deleteBike(r._id)}
                         style={{
@@ -771,6 +783,7 @@ export default function Bikes(){
                       >
                         🗑️
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

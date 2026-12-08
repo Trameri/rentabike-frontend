@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
 const WebcamCapture = ({ onCapture, label = "Scatta Foto Documento", type = "front", initialImage = null }) => {

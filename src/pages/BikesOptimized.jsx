@@ -1,14 +1,17 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../services/api.js'
 import BarcodeToItemScanner from '../Components/BarcodeToItemScanner.jsx'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import { jwtDecode } from 'jwt-decode'
+import { canWrite } from '../utils/permissions.js'
 
 export default function BikesOptimized() {
   const [bikes, setBikes] = useState([])
   const [loading, setLoading] = useState(false)
   const [user, setUser] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
+  // Il superadmin è solo visualizzatore: non può cambiare lo stato delle bici
+  const puoScrivere = canWrite(user?.role)
   const [statusFilter, setStatusFilter] = useState('all')
 
   useEffect(() => {
@@ -402,7 +405,7 @@ export default function BikesOptimized() {
                   gap: '8px',
                   flexWrap: 'wrap'
                 }}>
-                  {bike.status !== 'available' && (
+                  {puoScrivere && bike.status !== 'available' && (
                     <button
                       onClick={() => updateBikeStatus(bike._id, 'available')}
                       style={{
@@ -420,7 +423,7 @@ export default function BikesOptimized() {
                     </button>
                   )}
                   
-                  {bike.status !== 'maintenance' && (
+                  {puoScrivere && bike.status !== 'maintenance' && (
                     <button
                       onClick={() => updateBikeStatus(bike._id, 'maintenance')}
                       style={{

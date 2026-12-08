@@ -1,8 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 
 const BikeReturn = ({ selectedContract: preselectedContract, onReturnComplete, onClose }) => {
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può registrare rientri
+  const puoScrivere = canWrite(user?.role);
   const [activeContracts, setActiveContracts] = useState([]);
   const [selectedContract, setSelectedContract] = useState(preselectedContract || null);
   const [returnedItems, setReturnedItems] = useState([]);
@@ -905,7 +910,7 @@ const BikeReturn = ({ selectedContract: preselectedContract, onReturnComplete, o
           {currentStep === 3 && (
             <button
               onClick={processReturns}
-              disabled={returnedItems.length === 0 || loading}
+              disabled={!puoScrivere || returnedItems.length === 0 || loading}
               style={{
                 background: returnedItems.length > 0 ? 
                   'linear-gradient(135deg, #10b981 0%, #059669 100%)' : '#d1d5db',

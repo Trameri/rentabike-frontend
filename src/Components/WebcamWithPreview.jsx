@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 
 const WebcamWithPreview = ({ onCapture, label = "Scatta Foto", type = "front" }) => {
   const [isActive, setIsActive] = useState(false)

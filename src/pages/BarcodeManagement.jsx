@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import ProfessionalBarcode from '../Components/ProfessionalBarcode';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 
 export default function BarcodeManagement() {
   const [bikes, setBikes] = useState([]);
@@ -7,6 +9,9 @@ export default function BarcodeManagement() {
   const [loading, setLoading] = useState(true);
   const [selectedItems, setSelectedItems] = useState([]);
   const [showBatchDownload, setShowBatchDownload] = useState(false);
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può rigenerare i barcode (modifica i dati)
+  const puoScrivere = canWrite(user?.role);
 
   useEffect(() => {
     loadItems();
@@ -390,6 +395,7 @@ export default function BarcodeManagement() {
                 
                 <button
                   onClick={() => regenerateBarcode(item.type, item._id)}
+                  disabled={!puoScrivere}
                   style={{
                     background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
                     color: 'white',

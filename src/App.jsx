@@ -1,10 +1,11 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
 import LocationLogo from './Components/LocationLogo.jsx'
 import NotificationProvider from './Components/NotificationSystem.jsx'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 
 import { getToken, clearToken } from './services/api.js'
+import { canManageUsers, isSviluppatore } from './utils/permissions.js'
 
 const Login = lazy(() => import('./pages/LoginBeautiful.jsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -35,6 +36,7 @@ const BikeROIStats = lazy(() => import('./pages/BikeROIStats.jsx'))
 const BikeROIDebug = lazy(() => import('./Components/BikeROIDebug.jsx'))
 const ExcelExport = lazy(() => import('./pages/ExcelExport.jsx'))
 const LocationDashboard = lazy(() => import('./pages/LocationDashboard.jsx'))
+const Sviluppatore = lazy(() => import('./pages/Sviluppatore.jsx'))
 
 function Layout({ children }){
   const { user } = useAuth();
@@ -60,16 +62,18 @@ function Layout({ children }){
     { path: '/contract-manager', icon: '⚙️', label: 'Gestisci Contratti' },
     { path: '/bike-swap', icon: '🔄', label: 'Sostituzioni Bici' },
     { path: '/barcodes', icon: '🏷️', label: 'Gestione Barcode' },
-    { path: '/barcode-test', icon: '🧪', label: 'Test Barcode' },
 
     { path: '/history', icon: '📚', label: 'Storico' },
     { path: '/reports', icon: '📈', label: 'Report' },
     { path: '/bike-roi-stats', icon: '💰', label: 'ROI Bici' },
     { path: '/bike-roi-debug', icon: '🔍', label: 'Debug ROI' },
     { path: '/excel-export', icon: '📊', label: 'Esporta Excel' },
-    ...(user?.role === 'superadmin' ? [{ path: '/users', icon: '👥', label: 'Gestione Utenti' }] : []),
-    ...(user?.role === 'superadmin' ? [{ path: '/user-credentials', icon: '🔐', label: 'Credenziali Utenti' }] : []),
-    ...(user?.role === 'admin' || user?.role === 'superadmin' ? [{ path: '/system-diagnostic', icon: '🔧', label: 'Diagnostica' }] : [])
+    // Sezione Sviluppatore: visibile solo a Nicolò (ruolo "sviluppatore")
+    ...(isSviluppatore(user?.role) ? [{ section: 'Sviluppatore' }] : []),
+    ...(isSviluppatore(user?.role) ? [{ path: '/sviluppatore', icon: '🛠️', label: 'Sviluppatore' }] : []),
+    ...(isSviluppatore(user?.role) ? [{ path: '/users', icon: '👥', label: 'Gestione Utenti' }] : []),
+    ...(isSviluppatore(user?.role) ? [{ path: '/user-credentials', icon: '🔐', label: 'Credenziali Utenti' }] : []),
+    ...(user?.role === 'admin' || user?.role === 'superadmin' || isSviluppatore(user?.role) ? [{ path: '/system-diagnostic', icon: '🔧', label: 'Diagnostica' }] : [])
   ];
 
   return (
@@ -214,6 +218,23 @@ function Layout({ children }){
           paddingRight: '4px'
         }}>
           {menuItems.map(item => (
+            item.section ? (
+              <div
+                key={`section-${item.section}`}
+                style={{
+                  padding: '12px 16px 4px',
+                  fontSize: '11px',
+                  fontWeight: '700',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: '#94a3b8',
+                  borderTop: '1px solid rgba(255,255,255,0.1)',
+                  marginTop: '8px'
+                }}
+              >
+                {item.section}
+              </div>
+            ) : (
             <Link 
               key={item.path}
               to={item.path} 
@@ -251,6 +272,7 @@ function Layout({ children }){
               <span style={{fontSize: '16px'}}>{item.icon}</span>
               {item.label}
             </Link>
+            )
           ))}
         </nav>
 
@@ -310,6 +332,30 @@ function Layout({ children }){
   )
 }
 
+// Rotta accessibile solo allo sviluppatore (Nicolò). Gli altri ruoli vedono
+// il messaggio di accesso negato; le pagine stesse applicano lo stesso controllo.
+function DeveloperRoute({ element }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div role="status">Caricamento...</div>
+  if (!canManageUsers(user?.role)) {
+    return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '400px',
+        flexDirection: 'column',
+        gap: '16px'
+      }}>
+        <div style={{ fontSize: '64px' }}>🚫</div>
+        <h2 style={{ color: '#ef4444' }}>Accesso Negato</h2>
+        <p>Solo lo sviluppatore può accedere a questa sezione.</p>
+      </div>
+    )
+  }
+  return element
+}
+
 export default function App(){
   const token = getToken();
   return (
@@ -340,8 +386,9 @@ export default function App(){
                   <Route path="/bike-roi-debug" element={<BikeROIDebug />} />
                   <Route path="/excel-export" element={<ExcelExport />} />
                   <Route path="/daily-report" element={<DailyReport />} />
-                  <Route path="/users" element={<UserManagement />} />
-                  <Route path="/user-credentials" element={<UserCredentials />} />
+                  <Route path="/sviluppatore" element={<DeveloperRoute element={<Sviluppatore />} />} />
+                  <Route path="/users" element={<DeveloperRoute element={<UserManagement />} />} />
+                  <Route path="/user-credentials" element={<DeveloperRoute element={<UserCredentials />} />} />
                   <Route path="/location-dashboard/:locationId" element={<LocationDashboard />} />
                   <Route path="/webcam-test" element={<WebcamTest />} />
                   <Route path="/webcam-test-optimized" element={<WebcamTestOptimized />} />

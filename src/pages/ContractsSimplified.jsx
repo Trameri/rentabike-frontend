@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react'
-import { api } from '../services/api.js'
+import { useEffect, useState } from 'react'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
 

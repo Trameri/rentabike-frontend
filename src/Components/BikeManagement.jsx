@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { canWrite } from '../utils/permissions.js';
 import { api } from '../services/api.js';
 import LocationLogo from './LocationLogo';
 
 const BikeManagement = () => {
   const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può modificare le bici
+  const puoScrivere = canWrite(user?.role);
   const [bikes, setBikes] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -684,6 +687,7 @@ const BikeManagement = () => {
                      }}>
                        €{bike.priceDaily}/giorno
                      </div>
+                     {puoScrivere && (
                      <button
                        onClick={() => startEdit(bike)}
                        style={{
@@ -700,6 +704,7 @@ const BikeManagement = () => {
                      >
                        ✏️ Modifica
                      </button>
+                     )}
                    </div>
                  </div>
               );
@@ -935,6 +940,7 @@ const BikeManagement = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={!puoScrivere}
                   style={{
                     padding: '12px 24px',
                     background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',

@@ -1,4 +1,3 @@
-import React from 'react';
 import AdminHeader from '../Components/AdminHeader.jsx';
 import LocationLogo from '../Components/LocationLogo.jsx';
 

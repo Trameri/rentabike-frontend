@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 
 export default function ContractManagement({ contract, onUpdate, onClose, onRecalculate }) {
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può modificare/annullare/eliminare contratti né completare pagamenti
+  const puoScrivere = canWrite(user?.role);
   const [formData, setFormData] = useState({
     customer: { name: '', phone: '' },
     notes: '',
@@ -432,6 +437,7 @@ export default function ContractManagement({ contract, onUpdate, onClose, onReca
                 {!contract?.paymentCompleted && (
                   <button
                     onClick={handleCompletePayment}
+                    disabled={!puoScrivere}
                     style={{
                       padding: '8px 16px',
                       background: '#10b981',
@@ -537,7 +543,7 @@ export default function ContractManagement({ contract, onUpdate, onClose, onReca
         }}>
           <button
             onClick={handleUpdate}
-            disabled={loading}
+            disabled={!puoScrivere || loading}
             style={{
               background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
               color: 'white',
@@ -555,7 +561,7 @@ export default function ContractManagement({ contract, onUpdate, onClose, onReca
 
           <button
             onClick={handleCancel}
-            disabled={loading || contract.status === 'cancelled'}
+            disabled={!puoScrivere || loading || contract.status === 'cancelled'}
             style={{
               background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
               color: 'white',
@@ -573,7 +579,7 @@ export default function ContractManagement({ contract, onUpdate, onClose, onReca
 
           <button
             onClick={handleDelete}
-            disabled={loading}
+            disabled={!puoScrivere || loading}
             style={{
               background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
               color: 'white',

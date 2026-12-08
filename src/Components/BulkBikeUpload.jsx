@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { api } from '../services/api.js';
+import { canWrite } from '../utils/permissions.js';
 
 const BulkBikeUpload = ({ onComplete, userRole, locations = [] }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -7,6 +8,8 @@ const BulkBikeUpload = ({ onComplete, userRole, locations = [] }) => {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
   const [selectedLocation, setSelectedLocation] = useState('');
+  // Il superadmin è solo visualizzatore: non può caricare bici in massa
+  const puoScrivere = canWrite(userRole);
 
   const sampleCsv = `nome,tipo,prezzoOrario,prezzoGiornaliero,barcode,fotoUrl
 Bici Elettrica 1,ebike-full,5.00,30.00,BIKE001,
@@ -138,6 +141,7 @@ E-bike Front 1,ebike-front,4.50,25.00,,https://example.com/foto.jpg`;
     return (
       <button
         onClick={() => setIsOpen(true)}
+        disabled={!puoScrivere}
         style={{
           padding: '12px 20px',
           backgroundColor: '#3b82f6',
@@ -320,7 +324,7 @@ E-bike Front 1,ebike-front,4.50,25.00,,https://example.com/foto.jpg`;
           </button>
           <button
             onClick={handleUpload}
-            disabled={loading}
+            disabled={!puoScrivere || loading}
             style={{
               padding: '12px 20px',
               backgroundColor: loading ? '#6b7280' : '#3b82f6',

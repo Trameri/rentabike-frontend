@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canEditPrices } from '../utils/permissions.js';
 
 const ItemPriceEditor = ({ contract, item, onUpdate, onClose }) => {
+  const { user } = useAuth();
+  // Modifica prezzi: consentita anche al superadmin
+  const puoModificarePrezzi = canEditPrices(user?.role);
   const [priceHourly, setPriceHourly] = useState(item.priceHourly || 0);
   const [priceDaily, setPriceDaily] = useState(item.priceDaily || 0);
   const [reason, setReason] = useState('');
@@ -317,7 +322,7 @@ const ItemPriceEditor = ({ contract, item, onUpdate, onClose }) => {
             </button>
             <button
               type="submit"
-              disabled={loading || !reason.trim()}
+              disabled={!puoModificarePrezzi || loading || !reason.trim()}
               style={{
                 padding: '12px 20px',
                 backgroundColor: loading || !reason.trim() ? '#6b7280' : '#3b82f6',

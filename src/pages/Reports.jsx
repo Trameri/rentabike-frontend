@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { api } from '../services/api.js'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import * as XLSX from 'xlsx'

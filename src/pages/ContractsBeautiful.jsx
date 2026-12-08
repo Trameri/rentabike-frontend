@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../services/api.js'
 import { calculateItemPrice } from '../utils/contractCalculations.js'
@@ -6,8 +6,6 @@ import dateUtils from '../utils/dateUtils.js'
 import DocumentCapture from '../Components/DocumentCapture.jsx'
 
 import MobileBarcodeScanner from '../Components/MobileBarcodeScanner.jsx'
-import PriceCalculator from '../Components/PriceCalculator.jsx'
-import ContractMirror from '../Components/ContractMirror.jsx'
 import BikeSwapper from '../Components/BikeSwapper.jsx'
 import BikeReturn from '../Components/BikeReturn.jsx'
 import ContractClosure from '../Components/ContractClosure.jsx'
@@ -16,6 +14,7 @@ import QuickBikeSwap from '../Components/QuickBikeSwap.jsx'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import { useNotifications } from '../Components/NotificationSystem.jsx'
 import { jwtDecode } from 'jwt-decode'
+import { canWrite, canEditPrices } from '../utils/permissions.js'
 import { loadActiveContracts, isItemAvailableForDates } from '../utils/availabilityCheck.js'
 
 function escapeRegex(value) {
@@ -34,6 +33,9 @@ export default function ContractsBeautiful(){
   const [status, setStatus] = useState('in-use')
   const [insuranceFlat, setIns] = useState(0)
   const [user, setUser] = useState(null)
+  // Il superadmin è solo visualizzatore: non può creare contratti, ma può modificare i prezzi
+  const puoScrivere = canWrite(user?.role)
+  const puoModificarePrezzi = canEditPrices(user?.role)
   const [loading, setLoading] = useState(false)
   const [showBackDocument, setShowBackDocument] = useState(false)
   const [enlargedPhoto, setEnlargedPhoto] = useState(null)
@@ -707,6 +709,8 @@ export default function ContractsBeautiful(){
                                     <span style={{ fontSize: '12px', color: '#6b7280' }}>/giorno</span>
                                   </div>
                                   <button
+                                    disabled={!puoModificarePrezzi}
+
                                     onClick={() => togglePriceEdit(index)}
                                     style={{
                                       background: '#10b981',
@@ -738,6 +742,8 @@ export default function ContractsBeautiful(){
                                     )}
                                   </span>
                                   <button
+                                    disabled={!puoModificarePrezzi}
+
                                     onClick={() => togglePriceEdit(index)}
                                     style={{
                                       background: (item.priceHourly !== item.originalPriceHourly || item.priceDaily !== item.originalPriceDaily) ? '#dc2626' : '#f59e0b',
@@ -1012,7 +1018,7 @@ export default function ContractsBeautiful(){
 
                 <button
                   onClick={createContract}
-                  disabled={loading}
+                  disabled={loading || !puoScrivere}
                   style={{
                     background: loading ? '#9ca3af' : 
                       'linear-gradient(135deg, #10b981 0%, #059669 100%)',

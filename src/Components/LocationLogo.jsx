@@ -1,4 +1,3 @@
-import React from 'react'
 
 const LocationLogo = ({ locationName, size = 'medium', style = {} }) => {
   // Mappa i nomi delle location ai file dei loghi

@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 import { calculateItemPrice, getCalendarDays } from '../utils/contractCalculations.js';
 
 const PaymentModal = ({
@@ -7,6 +9,9 @@ const PaymentModal = ({
   onPaymentComplete,
   onClose
 }) => {
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può completare pagamenti
+  const puoScrivere = canWrite(user?.role);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [finalAmount, setFinalAmount] = useState('');
@@ -764,7 +769,7 @@ const PaymentModal = ({
           </button>
           <button
             onClick={handlePayment}
-            disabled={loading || !finalAmount}
+            disabled={!puoScrivere || loading || !finalAmount}
             style={{
               padding: '12px 24px',
               background: loading ? '#9ca3af' : '#10b981',

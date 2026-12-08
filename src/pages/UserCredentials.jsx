@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../services/api.js'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
+import { canManageUsers } from '../utils/permissions.js'
 
 export default function UserCredentials() {
   const [users, setUsers] = useState([])
@@ -20,8 +21,8 @@ export default function UserCredentials() {
       try {
         const decoded = jwtDecode(token)
         setUser(decoded)
-        if (decoded.role !== 'superadmin') {
-          alert('❌ Accesso negato. Solo i superadmin possono accedere a questa sezione.')
+        if (!canManageUsers(decoded.role)) {
+          alert('❌ Accesso negato. Solo lo sviluppatore può accedere a questa sezione.')
           return
         }
       } catch (e) {
@@ -31,7 +32,7 @@ export default function UserCredentials() {
   }, [])
 
   useEffect(() => {
-    if (user?.role === 'superadmin') {
+    if (canManageUsers(user?.role)) {
       loadUsers()
     }
   }, [user])
@@ -114,7 +115,7 @@ export default function UserCredentials() {
     setSaving(false)
   }
 
-  if (user?.role !== 'superadmin') {
+  if (!canManageUsers(user?.role)) {
     return (
       <div style={{
         display: 'flex',
@@ -126,7 +127,7 @@ export default function UserCredentials() {
       }}>
         <div style={{ fontSize: '64px' }}>🚫</div>
         <h2 style={{ color: '#ef4444' }}>Accesso Negato</h2>
-        <p>Solo i superadmin possono accedere a questa sezione.</p>
+        <p>Solo lo sviluppatore può accedere a questa sezione.</p>
       </div>
     )
   }

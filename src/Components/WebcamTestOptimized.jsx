@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import WebcamWithPreview from './WebcamWithPreview.jsx'
 import DocumentCapture from './DocumentCapture.jsx'
 

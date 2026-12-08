@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { calculateItemPrice, getCalendarDays } from '../utils/contractCalculations.js';
 
 const ContractPriceDisplay = ({ contract, realTimeUpdate = false }) => {

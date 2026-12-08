@@ -1,13 +1,18 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { api } from '../services/api.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { canWrite, canEditPrices } from '../utils/permissions.js'
 import { useNotifications } from '../Components/NotificationSystem.jsx'
 import dateUtils from '../utils/dateUtils.js'
 import PaymentModal from '../Components/PaymentModal.jsx'
-import moment from 'moment'
 import CompletedRevenueByDay from '../Components/CompletedRevenueByDay.jsx'
 import { recalculateContractTotals, isConcludedContract, calculateItemPrice, getCalendarDays } from '../utils/contractCalculations.js'
 
 export default function ContractManager(){
+  const { user } = useAuth()
+  // Il superadmin è solo visualizzatore (può modificare solo i prezzi), admin e sviluppatore possono scrivere
+  const puoScrivere = canWrite(user?.role)
+  const puoModificarePrezzi = canEditPrices(user?.role)
   const [contracts, setContracts] = useState([])
   const [loading, setLoading] = useState(false)
   const [filter, setFilter] = useState('all')
@@ -1942,6 +1947,8 @@ const processReturns = async () => {
                             onClick={() => openImageModal((contract.customer?.idFrontUrl || contract.documentPhotos?.idFront)?.startsWith('data:') ? (contract.customer?.idFrontUrl || contract.documentPhotos?.idFront) : `${contract.customer?.idFrontUrl || contract.documentPhotos?.idFront}?t=${Date.now()}`, 'Documento d\'identità - Fronte')}
                           />
                           <button
+                            disabled={!puoScrivere}
+
                             onClick={() => openWebcamModal(contract, 'front')}
                             style={{
                               marginTop: '4px',
@@ -1976,6 +1983,8 @@ const processReturns = async () => {
                             ❌<br/>MANCANTE
                           </div>
                           <button
+                            disabled={!puoScrivere}
+
                             onClick={() => openWebcamModal(contract, 'front')}
                             style={{
                               marginTop: '4px',
@@ -2024,6 +2033,8 @@ const processReturns = async () => {
                             onClick={() => openImageModal((contract.customer?.idBackUrl || contract.documentPhotos?.idBack)?.startsWith('data:') ? (contract.customer?.idBackUrl || contract.documentPhotos?.idBack) : `${contract.customer?.idBackUrl || contract.documentPhotos?.idBack}?t=${Date.now()}`, 'Documento d\'identità - Retro')}
                           />
                           <button
+                            disabled={!puoScrivere}
+
                             onClick={() => openWebcamModal(contract, 'back')}
                             style={{
                               marginTop: '4px',
@@ -2058,6 +2069,8 @@ const processReturns = async () => {
                             ❌<br/>MANCANTE
                           </div>
                           <button
+                            disabled={!puoScrivere}
+
                             onClick={() => openWebcamModal(contract, 'back')}
                             style={{
                               marginTop: '4px',
@@ -2124,6 +2137,7 @@ const processReturns = async () => {
                             {item.returnedAt && ' ✅'}
                             {item.kind === 'bike' && !item.returnedAt && !contract.paymentCompleted && (
                               <button
+                                disabled={!puoScrivere}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   toggleItemInsurance(contract, item._id)
@@ -2172,6 +2186,8 @@ const processReturns = async () => {
                                   {formatPreciseTime(calculatePreciseTime(item, contract))}
                                 </div>
                                 <button
+                                  disabled={!puoScrivere}
+
                                   onClick={() => openSwapModal(contract, item._id)}
                                   style={{
                                     marginTop: '4px',
@@ -2264,6 +2280,8 @@ const processReturns = async () => {
                 {contract.status === 'reserved' && (
                   <>
                     <button
+                      disabled={!puoScrivere}
+
                       onClick={() => openStatusChangeModal(contract)}
                       style={{
                         padding: '8px 16px',
@@ -2281,6 +2299,8 @@ const processReturns = async () => {
                     
                     {!contract.paymentCompleted && (
                       <button
+                        disabled={!puoScrivere}
+
                         onClick={() => openPaymentModal(contract)}
                         style={{
                           padding: '8px 16px',
@@ -2302,6 +2322,8 @@ const processReturns = async () => {
                 {/* STEP 1: Modifica Contratto */}
                 {(contract.status === 'reserved' || contract.status === 'in-use') && (
                   <button
+                    disabled={!puoScrivere}
+
                     onClick={() => openEditModal(contract)}
                     style={{
                       padding: '8px 16px',
@@ -2321,6 +2343,8 @@ const processReturns = async () => {
                 {/* STEP 1.5: Modifica Prezzo */}
                 {(contract.status === 'reserved' || contract.status === 'in-use' || contract.status === 'returned') && (
                   <button
+                    disabled={!puoModificarePrezzi}
+
                     onClick={() => openPriceEditModal(contract)}
                     style={{
                       padding: '8px 16px',
@@ -2360,6 +2384,8 @@ const processReturns = async () => {
                 {contract.status === 'in-use' && (
                   <>
                     <button
+                      disabled={!puoScrivere}
+
                       onClick={() => openReturnModal(contract)}
                       style={{
                         padding: '8px 16px',
@@ -2381,6 +2407,8 @@ const processReturns = async () => {
                 {/* STEP 3: Pagamento (solo per collega ufficio) */}
                 {contract.status === 'returned' && !contract.paymentCompleted && (
                   <button
+                    disabled={!puoScrivere}
+
                     onClick={() => openPaymentModal(contract)}
                     style={{
                       padding: '8px 16px',
@@ -2426,6 +2454,8 @@ const processReturns = async () => {
 
                 {/* ELIMINAZIONE CONTRATTO */}
                 <button
+                  disabled={!puoScrivere}
+
                   onClick={() => openDeleteModal(contract)}
                   style={{
                     padding: '8px 16px',
@@ -2592,6 +2622,8 @@ const processReturns = async () => {
                 Annulla
               </button>
               <button
+                disabled={!puoScrivere}
+
                 onClick={handleUpdateContract}
                 style={{
                   padding: '12px 24px',
@@ -2719,7 +2751,7 @@ const processReturns = async () => {
               </button>
               <button
                 onClick={processReturns}
-                disabled={itemsToReturn.filter(item => item.selected).length === 0}
+                disabled={!puoScrivere || itemsToReturn.filter(item => item.selected).length === 0}
                 style={{
                   padding: '12px 24px',
                   background: itemsToReturn.filter(item => item.selected).length > 0 ? '#16a34a' : '#9ca3af',
@@ -3161,6 +3193,8 @@ Assicurazione: €{item.insurance.toFixed(2)}
                 Annulla
               </button>
               <button
+                disabled={!puoScrivere}
+
                 onClick={completePayment}
                 style={{
                   padding: '12px 24px',
@@ -3321,6 +3355,8 @@ Assicurazione: €{item.insurance.toFixed(2)}
                 Annulla
               </button>
               <button
+                disabled={!puoScrivere}
+
                 onClick={handleSwapBike}
                 style={{
                   padding: '12px 24px',
@@ -3423,7 +3459,7 @@ Assicurazione: €{item.insurance.toFixed(2)}
               </button>
               <button
                 onClick={deleteContract}
-                disabled={!deleteReason.trim()}
+                disabled={!puoScrivere || !deleteReason.trim()}
                 style={{
                   padding: '12px 24px',
                   background: deleteReason.trim() ? '#dc2626' : '#9ca3af',
@@ -3509,6 +3545,8 @@ Assicurazione: €{item.insurance.toFixed(2)}
                 Annulla
               </button>
               <button
+                disabled={!puoScrivere}
+
                 onClick={changeStatusToInUse}
                 style={{
                   padding: '12px 24px',
@@ -3647,6 +3685,8 @@ Assicurazione: €{item.insurance.toFixed(2)}
               
               {selectedContractForPriceEdit.customFinalPrice && (
                 <button
+                  disabled={!puoModificarePrezzi}
+
                   onClick={resetCustomPrice}
                   style={{
                     padding: '12px 24px',
@@ -3664,6 +3704,8 @@ Assicurazione: €{item.insurance.toFixed(2)}
               )}
               
               <button
+                disabled={!puoModificarePrezzi}
+
                 onClick={updateCustomPrice}
                 style={{
                   padding: '12px 24px',
@@ -3925,7 +3967,7 @@ Assicurazione: €{item.insurance.toFixed(2)}
               </button>
               <button
                 onClick={handleTakePhoto}
-                disabled={!webcamStream && !uploadedFile}
+                disabled={!puoScrivere || (!webcamStream && !uploadedFile)}
                 style={{
                   padding: '12px 24px',
                   background: (webcamStream || uploadedFile) ? '#10b981' : '#9ca3af',

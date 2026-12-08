@@ -1,8 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 
 const BikeSwapper = ({ contract, onSwapComplete, onClose }) => {
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può sostituire bici
+  const puoScrivere = canWrite(user?.role);
   const [availableBikes, setAvailableBikes] = useState([]);
   const [selectedBike, setSelectedBike] = useState(null);
   const [bikeToReplace, setBikeToReplace] = useState(null);
@@ -865,7 +870,7 @@ const BikeSwapper = ({ contract, onSwapComplete, onClose }) => {
           {currentStep === 3 && (
             <button
               onClick={performSwap}
-              disabled={!bikeToReplace || !selectedBike || !reason.trim() || (reason === 'Altro' && !customReason.trim()) || loading}
+              disabled={!puoScrivere || !bikeToReplace || !selectedBike || !reason.trim() || (reason === 'Altro' && !customReason.trim()) || loading}
               style={{
                 background: (!bikeToReplace || !selectedBike || !reason.trim() || (reason === 'Altro' && !customReason.trim()) || loading) ? 
                   '#d1d5db' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',

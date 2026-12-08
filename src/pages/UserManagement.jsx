@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../services/api.js'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
+import { canManageUsers } from '../utils/permissions.js'
 
 export default function UserManagement() {
   const [users, setUsers] = useState([])
@@ -13,6 +14,13 @@ export default function UserManagement() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Form "Nuovo utente" (solo sviluppatore)
+  const [newUsername, setNewUsername] = useState('')
+  const [newUserPassword, setNewUserPassword] = useState('')
+  const [newUserRole, setNewUserRole] = useState('admin')
+  const [newUserLocation, setNewUserLocation] = useState('')
+  const [locations, setLocations] = useState([])
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -20,8 +28,8 @@ export default function UserManagement() {
       try {
         const decoded = jwtDecode(token)
         setUser(decoded)
-        if (decoded.role !== 'superadmin') {
-          alert('❌ Accesso negato. Solo i superadmin possono accedere a questa sezione.')
+        if (!canManageUsers(decoded.role)) {
+          alert('❌ Accesso negato. Solo lo sviluppatore può accedere a questa sezione.')
           return
         }
       } catch (e) {
@@ -31,8 +39,16 @@ export default function UserManagement() {
   }, [])
 
   useEffect(() => {
-    if (user?.role === 'superadmin') {
+    if (canManageUsers(user?.role)) {
       loadUsers()
+      ;(async () => {
+        try {
+          const { data } = await api.get('/api/locations')
+          setLocations(Array.isArray(data) ? data : [])
+        } catch (e) {
+          console.error('Errore caricamento sedi:', e)
+        }
+      })()
     }
   }, [user])
 
@@ -40,7 +56,8 @@ export default function UserManagement() {
     try {
       setLoading(true)
       const response = await api.get('/api/users')
-      setUsers(response.data.filter(u => u.role !== 'superadmin')) // Nascondi altri superadmin
+      // La pagina è solo-sviluppatore: mostra tutti gli utenti, superadmin compreso
+      setUsers(response.data)
     } catch (error) {
       console.error('Errore caricamento utenti:', error)
       alert('❌ Errore nel caricamento degli utenti')
@@ -106,6 +123,58 @@ export default function UserManagement() {
     setSaving(false)
   }
 
+  // Crea un nuovo utente (POST /api/users, solo sviluppatore).
+  // Payload secondo il modello User: username, password (il backend fa l'hash),
+  // role e location (ObjectId, facoltativa).
+  const handleCreateUser = async (e) => {
+    e.preventDefault()
+    if (!newUsername.trim()) {
+      alert('❌ Inserisci un nome utente')
+      return
+    }
+    if (newUserPassword.length < 8) {
+      alert('❌ La password deve essere di almeno 8 caratteri')
+      return
+    }
+    try {
+      setCreating(true)
+      const payload = {
+        username: newUsername.trim(),
+        password: newUserPassword,
+        role: newUserRole
+      }
+      if (newUserLocation) payload.location = newUserLocation
+      await api.post('/api/users', payload)
+      alert('✅ Utente creato con successo!')
+      setNewUsername('')
+      setNewUserPassword('')
+      setNewUserRole('admin')
+      setNewUserLocation('')
+      loadUsers()
+    } catch (error) {
+      console.error('Errore creazione utente:', error)
+      alert('❌ Errore nella creazione dell\'utente: ' + (error.response?.data?.error || error.message))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  // Elimina un utente (DELETE /api/users/:id, solo sviluppatore).
+  // Non si può eliminare il proprio account.
+  const handleDeleteUser = async (userItem) => {
+    if (!confirm(`Sei sicuro di voler eliminare l'utente "${userItem.username}"?\n\nQuesta azione è irreversibile!`)) {
+      return
+    }
+    try {
+      await api.delete(`/api/users/${userItem._id}`)
+      alert('✅ Utente eliminato con successo!')
+      loadUsers()
+    } catch (error) {
+      console.error('Errore eliminazione utente:', error)
+      alert('❌ Errore nell\'eliminazione dell\'utente: ' + (error.response?.data?.error || error.message))
+    }
+  }
+
   const openModal = (userItem) => {
     setEditingUser(userItem)
     setUsername(userItem.username)
@@ -115,7 +184,7 @@ export default function UserManagement() {
     setSaving(false)
   }
 
-  if (user?.role !== 'superadmin') {
+  if (!canManageUsers(user?.role)) {
     return (
       <div style={{
         display: 'flex',
@@ -127,7 +196,7 @@ export default function UserManagement() {
       }}>
         <div style={{ fontSize: '64px' }}>🚫</div>
         <h2 style={{ color: '#ef4444' }}>Accesso Negato</h2>
-        <p>Solo i superadmin possono accedere a questa sezione.</p>
+        <p>Solo lo sviluppatore può accedere a questa sezione.</p>
       </div>
     )
   }
@@ -206,6 +275,108 @@ export default function UserManagement() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Nuovo utente (solo sviluppatore) */}
+      <div style={{
+        background: 'white',
+        borderRadius: '20px',
+        padding: '32px',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+        border: '1px solid #f1f5f9',
+        marginBottom: '32px'
+      }}>
+        <h2 style={{
+          margin: '0 0 24px 0',
+          fontSize: '1.75rem',
+          fontWeight: '700',
+          color: '#1e293b',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px'
+        }}>
+          ➕ Nuovo Utente
+        </h2>
+        <form onSubmit={handleCreateUser} style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '16px'
+        }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#374151' }}>
+              Nome Utente *
+            </label>
+            <input
+              type="text"
+              value={newUsername}
+              onChange={e => setNewUsername(e.target.value)}
+              placeholder="Inserisci nome utente"
+              required
+              style={{ width: '100%', padding: '12px 16px', border: '2px solid #e5e7eb', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#374151' }}>
+              Password *
+            </label>
+            <input
+              type="password"
+              value={newUserPassword}
+              onChange={e => setNewUserPassword(e.target.value)}
+              placeholder="Almeno 8 caratteri"
+              required
+              style={{ width: '100%', padding: '12px 16px', border: '2px solid #e5e7eb', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#374151' }}>
+              Ruolo *
+            </label>
+            <select
+              value={newUserRole}
+              onChange={e => setNewUserRole(e.target.value)}
+              style={{ width: '100%', padding: '12px 16px', border: '2px solid #e5e7eb', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box', backgroundColor: 'white' }}
+            >
+              <option value="admin">admin</option>
+              <option value="superadmin">superadmin</option>
+              {/* Niente "sviluppatore": quegli account si creano solo con
+                  scripts/create-sviluppatore.js, mai dall'interfaccia. */}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#374151' }}>
+              Sede (facoltativa)
+            </label>
+            <select
+              value={newUserLocation}
+              onChange={e => setNewUserLocation(e.target.value)}
+              style={{ width: '100%', padding: '12px 16px', border: '2px solid #e5e7eb', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box', backgroundColor: 'white' }}
+            >
+              <option value="">Nessuna sede</option>
+              {locations.map(loc => (
+                <option key={loc._id} value={loc._id}>{loc.name}</option>
+              ))}
+            </select>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+            <button
+              type="submit"
+              disabled={creating}
+              style={{
+                background: creating ? '#9ca3af' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: 'white',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '14px 24px',
+                fontSize: '16px',
+                fontWeight: '600',
+                cursor: creating ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {creating ? 'Creazione...' : '✅ Crea Utente'}
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* Lista Utenti */}
@@ -289,6 +460,7 @@ export default function UserManagement() {
                 </div>
               </div>
 
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
               <button
                 onClick={() => openModal(userItem)}
                 style={{
@@ -316,6 +488,28 @@ export default function UserManagement() {
               >
                 ✏️ Modifica Credenziali
               </button>
+              {userItem.username !== user?.username && (
+                <button
+                  onClick={() => handleDeleteUser(userItem)}
+                  style={{
+                    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '12px',
+                    padding: '12px 24px',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                  title={`Elimina ${userItem.username}`}
+                >
+                  🗑️ Elimina
+                </button>
+              )}
+              </div>
             </div>
           ))}
         </div>

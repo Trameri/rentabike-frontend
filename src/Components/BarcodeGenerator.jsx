@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import JsBarcode from 'jsbarcode';
 
 const BarcodeGenerator = ({ code, name, type = 'bike', compact = false }) => {

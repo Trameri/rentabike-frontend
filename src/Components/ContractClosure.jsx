@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { canWrite } from '../utils/permissions.js';
 
 const ContractClosure = ({ contract, onClose, onComplete }) => {
+  const { user } = useAuth();
+  // Il superadmin è solo visualizzatore: non può chiudere contratti
+  const puoScrivere = canWrite(user?.role);
   const [paymentMethod, setPaymentMethod] = useState(contract?.paymentMethod || '');
   const [finalPrice, setFinalPrice] = useState(0);
   const [isPaid, setIsPaid] = useState(false);
@@ -418,7 +423,7 @@ const ContractClosure = ({ contract, onClose, onComplete }) => {
           </button>
           <button
             onClick={closeContract}
-            disabled={loading}
+            disabled={!puoScrivere || loading}
             style={{
               background: '#dc2626',
               color: 'white',

@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
 import DocumentCapture from '../Components/DocumentCapture.jsx'
 import BarcodeToItemScanner from '../Components/BarcodeToItemScanner.jsx'
 import PriceCalculatorOptimized from '../Components/PriceCalculatorOptimized.jsx'
 import LocationLogo from '../Components/LocationLogo.jsx'
 import { jwtDecode } from 'jwt-decode'
+import { canWrite } from '../utils/permissions.js'
 import { loadActiveContracts, isItemAvailableForDates } from '../utils/availabilityCheck.js'
 import dateUtils from '../utils/dateUtils.js'
 
@@ -15,6 +16,8 @@ export default function ContractsOptimized(){
   const [status, setStatus] = useState('in-use')
   const [paymentMethod, setPaymentMethod] = useState(null)
   const [user, setUser] = useState(null)
+  // Il superadmin è solo visualizzatore: non può creare contratti/prenotazioni
+  const puoScrivere = canWrite(user?.role)
   const [loading, setLoading] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [contracts, setContracts] = useState([])
@@ -884,7 +887,7 @@ export default function ContractsOptimized(){
             
             <button
               onClick={createContract}
-              disabled={loading}
+              disabled={loading || !puoScrivere}
               style={{
                 padding: '16px 32px',
                 background: loading ? 

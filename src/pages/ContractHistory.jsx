@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
 import { jwtDecode } from 'jwt-decode'
 import LocationLogo from '../Components/LocationLogo.jsx'
+import { canWrite } from '../utils/permissions.js'
 
 export default function ContractHistory(){
   const [contracts, setContracts] = useState([])
@@ -15,6 +16,8 @@ export default function ContractHistory(){
   })
   const [user, setUser] = useState(null)
   const [locations, setLocations] = useState([])
+  // Il superadmin è solo visualizzatore: non può chiudere né eliminare contratti
+  const puoScrivere = canWrite(user?.role)
   const [loading, setLoading] = useState(false)
 
   useEffect(()=>{
@@ -424,7 +427,7 @@ export default function ContractHistory(){
                         </button>
                         
                         {/* Chiudi contratto (solo se in-use o reserved) */}
-                        {(contract.status === 'in-use' || contract.status === 'reserved') && (
+                        {puoScrivere && (contract.status === 'in-use' || contract.status === 'reserved') && (
                           <button
                             onClick={() => closeContract(contract._id)}
                             style={{
@@ -461,8 +464,8 @@ export default function ContractHistory(){
                           🖨️ Stampa
                         </button>
                         
-                        {/* Elimina contratto (solo superadmin) */}
-                        {user?.role === 'superadmin' && (
+                        {/* Elimina contratto (solo chi può scrivere: admin e sviluppatore) */}
+                        {puoScrivere && (
                           <button
                             onClick={() => deleteContract(contract._id)}
                             style={{

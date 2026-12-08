@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 const BarcodeScanner = ({ onScan, placeholder = "Scansiona o inserisci barcode", autoFocus = true }) => {
   const [barcode, setBarcode] = useState('');
